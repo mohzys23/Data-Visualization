@@ -102,6 +102,21 @@ const MONTHLY_CODES = [
   "M12",
 ];
 
+const GITHUB_REPO_URL = "https://github.com/mohzys23/Data-Visualization";
+
+/** Crisp official GitHub Octocat mark rendered at 24x24 viewBox. */
+function GitHubIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+      />
+    </svg>
+  );
+}
+
 const LEVEL_LABELS: Record<NutsLevel, { name: string; code: string }> = {
   0: { name: "Country", code: "NUTS 0" },
   1: { name: "Macro", code: "NUTS 1" },
@@ -218,6 +233,7 @@ function buildInitialQuery(
 export function RegionalDataExplorer() {
   const [hasLoadedDataset, setHasLoadedDataset] = useState(false);
   const [hasUploadFile, setHasUploadFile] = useState(false);
+  const [showFloatingGitHub, setShowFloatingGitHub] = useState(true);
   const [localDataset, setLocalDataset] = useState<BrowserStreamResult | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>("explorer");
   const [datasetId, setDatasetId] = useState<string | undefined>(undefined);
@@ -535,6 +551,20 @@ export function RegionalDataExplorer() {
                 </p>
               </div>
             </div>
+
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open project on GitHub"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50"
+            >
+              <GitHubIcon className="h-4 w-4 text-slate-900" />
+              <span>GitHub</span>
+              <span className="hidden rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 sm:inline">
+                Star · Fork
+              </span>
+            </a>
           </div>
         </header>
 
@@ -682,11 +712,76 @@ export function RegionalDataExplorer() {
               <div>
                 <p className="font-semibold text-slate-900">Visualize &amp; Report</p>
                 <p className="mt-0.5 text-[11px] text-slate-500">
-                  Compare with D3 charts, log Study Notes, export CSV, and generate your report.
+                  Compare with D3 charts, save Analysis Notes, export PNG/SVG/CSV, and download
+                  reports.
                 </p>
               </div>
             </div>
           </div>
+
+          {!hasUploadFile && (
+            <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white/80 p-5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-slate-900">
+                  Which datasets work best? (Compatible with any Place × Time × Value table)
+                </p>
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+                  .csv · .tsv · .xlsx
+                </span>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/40 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">Eurostat NUTS Tables</span>
+                    <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                      Best fit
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                    Bulk wide <code className="font-mono">.tsv</code> (
+                    <code className="font-mono">dims,geo\TIME_PERIOD</code>) &amp; SDMX{" "}
+                    <code className="font-mono">.csv</code> files auto-detect and join GISCO NUTS
+                    0–3 hierarchies (e.g. <code className="font-mono">tour_*</code>,{" "}
+                    <code className="font-mono">nama_10r_*</code>,{" "}
+                    <code className="font-mono">demo_r_*</code>).
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      National &amp; Public Time-Series
+                    </span>
+                    <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
+                      Long format
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                    World Bank, OECD, WHO, or custom KPI sheets with{" "}
+                    <strong>Place + Time + Numeric Value</strong> columns. Monthly dates (
+                    <code className="font-mono">YYYY-MM</code>) unlock Line, Grouped &amp; Stacked
+                    charts; annual (<code className="font-mono">YYYY</code>) uses Bar &amp; Table.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">Tips &amp; Requirements</span>
+                    <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                      Checklist
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                    Rows need at least <strong>Geography</strong>, <strong>Time</strong>, and a{" "}
+                    <strong>Numeric Value</strong> (optional <strong>Unit</strong> &amp;{" "}
+                    <strong>Category</strong>). Unpivot non-Eurostat year-column tables before
+                    dropping, and save legacy <code className="font-mono">.xls</code> as{" "}
+                    <code className="font-mono">.xlsx</code>.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
     );
@@ -1763,6 +1858,31 @@ export function RegionalDataExplorer() {
 
         {activeTab === "learning" && <InfoVisGuidePanel />}
       </main>
+
+      {showFloatingGitHub && (
+        <div className="fixed right-5 bottom-5 z-40 flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 p-1 pr-2 shadow-lg backdrop-blur-sm print:hidden">
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Star or fork on GitHub"
+            className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+          >
+            <GitHubIcon className="h-3.5 w-3.5" />
+            <span>GitHub</span>
+            <span className="text-[10px] font-normal text-slate-300">Star · Fork</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => setShowFloatingGitHub(false)}
+            aria-label="Dismiss GitHub shortcut"
+            title="Dismiss"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
