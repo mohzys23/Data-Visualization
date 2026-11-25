@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+
+# Large raw Eurostat source CSV (213.5 MB — excluded from git; use compact lossless bundle in data/processed/)
+tour_occ_nin2m_linear_2_0.csv
+
+# Misc
+.DS_Store
+*.pem
+npm-debug.log*
+.env*.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts

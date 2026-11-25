@@ -1,0 +1,39 @@
+{
+  "name": "eu-tourism-data-explorer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack dynamic EU regional tourism data explorer and D3 Information Visualization system",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "data:prepare": "node scripts/prepare-data.mjs"
+  },
+  "dependencies": {
+    "d3": "^7.9.0",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "papaparse": "^5.5.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "read-excel-file": "^9.3.20",
+    "zod": "^3.25.67"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.10",
+    "@types/d3": "^7.4.3",
+    "@types/node": "^22.15.30",
+    "@types/papaparse": "^5.3.16",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.6",
+    "eslint": "^9.28.0",
+    "eslint-config-next": "^15.3.3",
+    "tailwindcss": "^4.1.10",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.3"
+  }
+}
