@@ -83,8 +83,17 @@ export function D3MonthlyLineChart({
     [series, hiddenIds]
   );
 
-  const height = 400;
-  const margin = useMemo(() => ({ top: 24, right: 28, bottom: 56, left: 78 }), []);
+  // On narrow mobile screens shrink chart height and use a tighter left margin
+  // (the rotated y-axis title moves inside the SVG via a clip-safe offset).
+  const isMobile = width < 480;
+  const height = isMobile ? 300 : 400;
+  const margin = useMemo(
+    () =>
+      isMobile
+        ? { top: 20, right: 16, bottom: 48, left: 56 }
+        : { top: 24, right: 28, bottom: 56, left: 78 },
+    [isMobile]
+  );
 
   useEffect(() => {
     const svgEl = svgRef.current;
@@ -182,7 +191,7 @@ export function D3MonthlyLineChart({
           .tickPadding(8)
       )
       .call((axisG) => {
-        axisG.selectAll("text").attr("fill", "#475569").attr("font-size", "11px").attr("font-weight", "500");
+        axisG.selectAll("text").attr("fill", "#475569").attr("font-size", isMobile ? "10px" : "11px").attr("font-weight", "500");
         axisG.selectAll("path, line").attr("stroke", "#cbd5e1");
       });
 
@@ -195,7 +204,7 @@ export function D3MonthlyLineChart({
           .tickFormat((d) => formatCompactAxisTick(d, unitMeta))
       )
       .call((axisG) => {
-        axisG.selectAll("text").attr("fill", "#475569").attr("font-size", "11px");
+        axisG.selectAll("text").attr("fill", "#475569").attr("font-size", isMobile ? "10px" : "11px");
         axisG.selectAll("path, line").attr("stroke", "#94a3b8");
       });
 
@@ -203,19 +212,19 @@ export function D3MonthlyLineChart({
     g.append("text")
       .attr("transform", "rotate(-90)")
       .attr("x", -innerH / 2)
-      .attr("y", -60)
+      .attr("y", -(margin.left - 14))   // stays inside SVG on any margin width
       .attr("text-anchor", "middle")
       .attr("fill", "#334155")
-      .attr("font-size", "11px")
+      .attr("font-size", isMobile ? "10px" : "11px")
       .attr("font-weight", "600")
       .text(`${unitMeta.label} (${unitMeta.unitSymbol})`);
 
     g.append("text")
       .attr("x", innerW / 2)
-      .attr("y", innerH + 42)
+      .attr("y", innerH + (isMobile ? 36 : 42))
       .attr("text-anchor", "middle")
       .attr("fill", "#334155")
-      .attr("font-size", "11px")
+      .attr("font-size", isMobile ? "10px" : "11px")
       .attr("font-weight", "600")
       .text("Month (Ordered Temporal Period)");
 
@@ -395,6 +404,7 @@ export function D3MonthlyLineChart({
     hiddenIds,
     width,
     height,
+    isMobile,
     margin,
     unitMeta,
     hoveredSeriesId,
@@ -437,7 +447,7 @@ export function D3MonthlyLineChart({
               key={s.seriesId}
               onMouseEnter={() => setHoveredSeriesId(s.seriesId)}
               onMouseLeave={() => setHoveredSeriesId(null)}
-              className={`inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1.5 py-1 text-xs transition ${
+              className={`inline-flex touch-manipulation items-center gap-1.5 rounded-full border pl-3 pr-2 py-1 text-xs font-medium transition ${
                 isHidden
                   ? "border-slate-200 bg-slate-100 text-slate-400"
                   : isSelected
@@ -455,9 +465,9 @@ export function D3MonthlyLineChart({
                   className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: isHidden ? "#cbd5e1" : color }}
                 />
-                <span className="max-w-[220px] truncate font-medium">{s.label}</span>
+                <span className="max-w-[220px] truncate">{s.label}</span>
                 {s.missingCount > 0 && (
-                  <span className="text-[10px] opacity-75">({s.missingCount} gap)</span>
+                  <span className="text-[11px] opacity-75">({s.missingCount} gap)</span>
                 )}
               </button>
               {onRemoveGeo && (
@@ -466,13 +476,13 @@ export function D3MonthlyLineChart({
                   onClick={() => onRemoveGeo(s.geoCode)}
                   aria-label={`Remove ${s.label}`}
                   title="Remove place"
-                  className={`ml-0.5 rounded-full p-0.5 transition ${
+                  className={`ml-1 rounded-full p-0.5 transition ${
                     isSelected
                       ? "text-slate-300 hover:bg-slate-700 hover:text-white"
                       : "text-slate-400 hover:bg-red-50 hover:text-red-600"
                   }`}
                 >
-                  <span className="block text-[12px] leading-none font-bold">×</span>
+                  <span className="block text-sm leading-none font-bold">×</span>
                 </button>
               )}
             </div>
@@ -550,7 +560,7 @@ export function D3MonthlyLineChart({
       </div>
 
       {/* Encoding Legend & Aggregation Disclosure */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-4 bg-blue-700" />
@@ -569,7 +579,7 @@ export function D3MonthlyLineChart({
             Suppressed / Missing tick (never plotted as 0)
           </span>
         </div>
-        <span className="text-[11px] text-slate-500">{aggregationExplanation}</span>
+        <span className="text-xs text-slate-500">{aggregationExplanation}</span>
       </div>
     </div>
   );

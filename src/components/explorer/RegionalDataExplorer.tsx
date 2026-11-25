@@ -271,7 +271,6 @@ export function RegionalDataExplorer() {
     const svgEl = chartWrapperRef.current?.querySelector("svg");
     if (!svgEl) return lastChartSvg;
     const { svgString } = serializeD3Svg(svgEl);
-    setLastChartSvg(svgString);
     return svgString;
   }, [lastChartSvg]);
 
@@ -557,13 +556,10 @@ export function RegionalDataExplorer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open project on GitHub"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50"
             >
-              <GitHubIcon className="h-4 w-4 text-slate-900" />
+              <GitHubIcon className="h-5 w-5 text-slate-900" />
               <span>GitHub</span>
-              <span className="hidden rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 sm:inline">
-                Star · Fork
-              </span>
             </a>
           </div>
         </header>
@@ -862,23 +858,25 @@ export function RegionalDataExplorer() {
             className="scrollbar-none flex items-center gap-0.5 overflow-x-auto rounded-xl bg-slate-100 p-1"
           >
             {[
-              { id: "explorer" as const, label: "Explore", icon: <LineChart className="h-3.5 w-3.5" /> },
-              { id: "quality" as const, label: "Data Quality", icon: <Database className="h-3.5 w-3.5" /> },
-              { id: "notebook" as const, label: "Notes & Report", icon: <BookOpen className="h-3.5 w-3.5" /> },
-              { id: "learning" as const, label: "Methodology", icon: <GraduationCap className="h-3.5 w-3.5" /> },
+              { id: "explorer" as const, label: "Explore", icon: <LineChart className="h-4 w-4" /> },
+              { id: "quality" as const, label: "Data Quality", icon: <Database className="h-4 w-4" /> },
+              { id: "notebook" as const, label: "Notes & Report", icon: <BookOpen className="h-4 w-4" /> },
+              { id: "learning" as const, label: "Methodology", icon: <GraduationCap className="h-4 w-4" /> },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                title={tab.label}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
                   activeTab === tab.id
                     ? "bg-white text-slate-900 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {tab.icon}
-                <span>{tab.label}</span>
+                {/* Hide label on mobile — icon-only saves ~120 px; visible from sm+ */}
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             ))}
           </nav>
@@ -925,7 +923,16 @@ export function RegionalDataExplorer() {
                     notes: getSavedNotes(),
                     embeddedChartSvg: captureCurrentChartSvg(),
                   };
-                  const activeDraft = customDraft ?? buildDefaultReportDraft(ctx);
+                  let activeDraft;
+                  try {
+                    activeDraft = customDraft ?? buildDefaultReportDraft(ctx);
+                  } catch {
+                    return (
+                      <p className="px-3 py-2 text-xs text-red-700">
+                        Report preview unavailable. Select at least one place first.
+                      </p>
+                    );
+                  }
 
                   return (
                     <>
@@ -1601,7 +1608,7 @@ export function RegionalDataExplorer() {
 
                 {/* Selected place chips when not using the Line Chart's unified colored legend */}
                 {query.regions.length > 0 && activeIdiom !== "line" && (
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     {query.regions.slice(0, 12).map((code) => {
                       const reg = overview.dimensions.regions.find((r) => r.code === code);
                       return (
@@ -1614,23 +1621,23 @@ export function RegionalDataExplorer() {
                             })
                           }
                           title="Click to remove this place"
-                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                          className="inline-flex touch-manipulation items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                         >
                           <span>{reg?.displayName ?? code}</span>
-                          <span className="font-mono text-[10px] text-slate-400">{code}</span>
-                          <X className="h-3 w-3" />
+                          <span className="font-mono text-[11px] text-slate-400">{code}</span>
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       );
                     })}
                     {query.regions.length > 12 && (
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-xs text-slate-500">
                         +{query.regions.length - 12} more
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={() => updateQuery({ regions: [] })}
-                      className="ml-1 text-[11px] font-medium text-slate-500 hover:text-red-600"
+                      className="ml-1 text-xs font-medium text-slate-500 hover:text-red-600"
                     >
                       Clear places
                     </button>
@@ -1640,27 +1647,27 @@ export function RegionalDataExplorer() {
                 <div ref={chartWrapperRef} className="mt-4">
                   {query.regions.length === 0 ? (
                     <div className="flex min-h-80 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-8 text-center">
-                      <p className="text-sm font-semibold text-slate-800">
+                      <p className="text-base font-semibold text-slate-900 sm:text-lg">
                         Pick places to compare ({availableRegions.length} available at{" "}
                         {LEVEL_LABELS[query.nutsLevel].name})
                       </p>
-                      <p className="mt-1 max-w-lg text-xs text-slate-500">
+                      <p className="mt-1.5 max-w-lg text-xs text-slate-600 sm:text-sm">
                         Click any places below to add them immediately, or filter by Country &amp;
                         search in the sidebar. Nothing is auto-selected when you switch levels.
                       </p>
 
                       {availableRegions.length > 0 && (
-                        <div className="mt-5 flex max-w-3xl flex-wrap justify-center gap-2">
+                        <div className="mt-5 flex max-w-3xl flex-wrap justify-center gap-2.5">
                           {availableRegions.slice(0, 18).map((r) => (
                             <button
                               key={r.value}
                               type="button"
                               onClick={() => updateQuery({ regions: [...query.regions, r.value] })}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-blue-600 hover:bg-blue-50 hover:text-blue-800"
+                              className="inline-flex touch-manipulation items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 shadow-2xs transition hover:border-blue-600 hover:bg-blue-50 hover:text-blue-800 sm:text-sm"
                             >
-                              <Plus className="h-3 w-3 text-blue-600" />
+                              <Plus className="h-3.5 w-3.5 text-blue-600" />
                               <span>{r.label}</span>
-                              <span className="font-mono text-[10px] text-slate-400">
+                              <span className="font-mono text-xs text-slate-400">
                                 {r.value}
                               </span>
                             </button>
@@ -1668,7 +1675,7 @@ export function RegionalDataExplorer() {
                         </div>
                       )}
                       {availableRegions.length > 18 && (
-                        <p className="mt-3 text-[11px] text-slate-400">
+                        <p className="mt-3.5 text-xs text-slate-500">
                           Showing 18 of {availableRegions.length} — use the Country or Places search
                           on the left to narrow down.
                         </p>
@@ -1860,26 +1867,25 @@ export function RegionalDataExplorer() {
       </main>
 
       {showFloatingGitHub && (
-        <div className="fixed right-5 bottom-5 z-40 flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 p-1 pr-2 shadow-lg backdrop-blur-sm print:hidden">
+        <div className="fixed right-4 bottom-4 z-40 flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 p-1.5 pr-3 shadow-xl backdrop-blur-sm print:hidden">
           <a
             href={GITHUB_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Star or fork on GitHub"
-            className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+            aria-label="Open project on GitHub"
+            className="inline-flex items-center gap-2.5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
           >
-            <GitHubIcon className="h-3.5 w-3.5" />
+            <GitHubIcon className="h-5 w-5" />
             <span>GitHub</span>
-            <span className="text-[10px] font-normal text-slate-300">Star · Fork</span>
           </a>
           <button
             type="button"
             onClick={() => setShowFloatingGitHub(false)}
             aria-label="Dismiss GitHub shortcut"
             title="Dismiss"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}

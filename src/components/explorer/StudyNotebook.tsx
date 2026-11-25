@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -155,8 +155,16 @@ export function StudyNotebook({
     embeddedChartSvg: lastChartSvg,
   };
 
-  const reportText = renderReportText(draft, ctx);
-  const reportHtml = renderReportHtml(draft, ctx);
+  // Memoise and guard against any unexpected throw during report serialization
+  const reportText = useMemo(() => {
+    try { return renderReportText(draft, ctx); } catch { return ""; }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, qualityReport, mapping, dimensions, query, result, activeIdiom, notes, lastChartSvg]);
+
+  const reportHtml = useMemo(() => {
+    try { return renderReportHtml(draft, ctx); } catch { return "<p>Report generation failed.</p>"; }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, qualityReport, mapping, dimensions, query, result, activeIdiom, notes, lastChartSvg]);
 
   const handlePrintPdf = () => {
     const win = window.open("", "_blank");

@@ -36,7 +36,15 @@ export function D3ComparativeBarChart({
   );
 
   const displayItems = useMemo(() => items.slice(0, 24), [items]);
-  const margin = useMemo(() => ({ top: 16, right: 108, bottom: 44, left: 215 }), []);
+  // On mobile (< 480 px) shrink the left label area; labels truncate shorter.
+  const isMobile = width < 480;
+  const margin = useMemo(
+    () =>
+      isMobile
+        ? { top: 16, right: 72, bottom: 44, left: 140 }
+        : { top: 16, right: 108, bottom: 44, left: 215 },
+    [isMobile]
+  );
   const height = Math.max(220, displayItems.length * 30 + margin.top + margin.bottom);
 
   useEffect(() => {
@@ -85,7 +93,7 @@ export function D3ComparativeBarChart({
           .tickFormat((d) => formatCompactAxisTick(d, unitMeta))
       )
       .call((axisG) => {
-        axisG.selectAll("text").attr("fill", "#475569").attr("font-size", "11px");
+        axisG.selectAll("text").attr("fill", "#475569").attr("font-size", isMobile ? "10px" : "11px");
         axisG.selectAll("path, line").attr("stroke", "#94a3b8");
       });
 
@@ -94,21 +102,24 @@ export function D3ComparativeBarChart({
       .attr("y", innerH + 36)
       .attr("text-anchor", "middle")
       .attr("fill", "#334155")
-      .attr("font-size", "11px")
+      .attr("font-size", isMobile ? "10px" : "11px")
       .attr("font-weight", "600")
       .text(`${unitMeta.label} (${unitMeta.unitSymbol})`);
 
     const labelByKey = new Map(
       displayItems.map((d) => [
         d.key,
-        d.label.length > 28 ? `${d.label.slice(0, 27)}…` : d.label,
+        // Truncate shorter on mobile where margin.left is tighter
+        d.label.length > (isMobile ? 18 : 28)
+          ? `${d.label.slice(0, isMobile ? 17 : 27)}…`
+          : d.label,
       ])
     );
 
     g.append("g")
       .call(d3.axisLeft(yScale).tickFormat((k) => labelByKey.get(k) ?? k))
       .call((axisG) => {
-        axisG.selectAll("text").attr("fill", "#1e293b").attr("font-size", "11px");
+        axisG.selectAll("text").attr("fill", "#1e293b").attr("font-size", isMobile ? "10px" : "11px");
         axisG.selectAll("path, line").attr("stroke", "#cbd5e1");
       });
 
@@ -186,7 +197,7 @@ export function D3ComparativeBarChart({
         .attr("font-family", "var(--font-mono), monospace")
         .text(d.isTrueZero ? "0 (true zero)" : formatMetricValue(d.value, unitMeta));
     });
-  }, [displayItems, width, height, margin, unitMeta, selectedGeoCode, onSelectGeo, containerRef]);
+  }, [displayItems, width, height, isMobile, margin, unitMeta, selectedGeoCode, onSelectGeo, containerRef]);
 
   if (displayItems.length === 0) {
     return (
@@ -237,11 +248,11 @@ export function D3ComparativeBarChart({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
         <span>
           Showing top {displayItems.length} of {items.length} compared entries. Click a bar to coordinate with the table.
         </span>
-        <span>{aggregationNote}</span>
+        <span className="text-slate-500">{aggregationNote}</span>
       </div>
     </div>
   );

@@ -69,7 +69,9 @@ export function useContainerWidth<T extends HTMLElement>(fallbackWidth = 800) {
 
     const update = () => {
       const next = Math.floor(el.getBoundingClientRect().width);
-      if (next > 120) setWidth(next);
+      if (next > 120) {
+        setWidth((prev) => (Math.abs(prev - next) > 2 ? next : prev));
+      }
     };
     update();
 
