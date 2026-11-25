@@ -149,26 +149,26 @@ export function RecordsTable({
       )}
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
           <span>
             Page <strong>{page}</strong> of <strong>{totalPages}</strong>
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
+              className="inline-flex touch-manipulation items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium hover:bg-slate-50 disabled:opacity-40"
             >
-              <ChevronLeft className="h-3.5 w-3.5" /> Prev
+              <ChevronLeft className="h-4 w-4" /> Prev
             </button>
             <button
               type="button"
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
+              className="inline-flex touch-manipulation items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium hover:bg-slate-50 disabled:opacity-40"
             >
-              Next <ChevronRight className="h-3.5 w-3.5" />
+              Next <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>

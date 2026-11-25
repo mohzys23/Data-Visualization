@@ -25,3 +25,23 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Mobile: prevent iOS auto-zoom on input focus ──────────────────────────
+   iOS zooms the viewport whenever a focused input has font-size < 16px.
+   We set a floor of 16px on small screens and restore the design token
+   (text-xs = 12px) on sm+ breakpoints where zoom is not an issue.         */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem) !important;
+  }
+}
+
+/* ── Utility: hide scrollbar visually but keep scroll behaviour ────────── */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
