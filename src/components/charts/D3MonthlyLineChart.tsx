@@ -7,6 +7,7 @@ import type {
   LineSeriesPoint,
   MeasureUnitMeta,
 } from "@/lib/types/data";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import {
   formatCompactAxisTick,
   formatMetricValue,
@@ -72,11 +73,29 @@ export function D3MonthlyLineChart({
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [hoveredSeriesId, setHoveredSeriesId] = useState<string | null>(null);
   const [showAllSeries, setShowAllSeries] = useState(false);
+  const [viewLimit, setViewLimit] = useState<number | "all">(() =>
+    series.length > 20 ? 20 : "all"
+  );
 
-  const displayedSeries = useMemo(() => {
-    if (showAllSeries || series.length <= 12) return series;
-    return series.slice(0, 12);
-  }, [series, showAllSeries]);
+  // Rank series by total observed volume so Top 20/50 highlights the most significant regions
+  const rankedSeries = useMemo(() => {
+    return [...series].sort((a, b) => {
+      const sumA = a.points.reduce((acc, pt) => acc + (pt.value ?? 0), 0);
+      const sumB = b.points.reduce((acc, pt) => acc + (pt.value ?? 0), 0);
+      return sumB - sumA;
+    });
+  }, [series]);
+
+  const activeSeries = useMemo(() => {
+    if (viewLimit === "all") return rankedSeries;
+    return rankedSeries.slice(0, viewLimit);
+  }, [rankedSeries, viewLimit]);
+
+  const displayedLegendSeries = useMemo(() => {
+    if (showAllSeries || activeSeries.length <= 12) return activeSeries;
+    return activeSeries.slice(0, 12);
+  }, [activeSeries, showAllSeries]);
+
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
   useEffect(() => {
@@ -85,8 +104,8 @@ export function D3MonthlyLineChart({
   }, [series]);
 
   const visibleSeries = useMemo(
-    () => series.filter((s) => !hiddenIds.has(s.seriesId)),
-    [series, hiddenIds]
+    () => activeSeries.filter((s) => !hiddenIds.has(s.seriesId)),
+    [activeSeries, hiddenIds]
   );
 
   // On narrow mobile screens shrink chart height and use a tighter left margin
@@ -442,9 +461,33 @@ export function D3MonthlyLineChart({
 
   return (
     <div className="space-y-3">
+      {/* Top Controls Using Our SelectDropdown Component */}
+      {series.length > 20 && (
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-2.5">
+          <div className="flex items-end gap-3">
+            <div className="w-36">
+              <SelectDropdown
+                id="line-limit-select"
+                label="Show"
+                value={String(viewLimit)}
+                options={[
+                  { value: "20", label: "Top 20" },
+                  { value: "50", label: "Top 50" },
+                  { value: "all", label: `All (${series.length})` },
+                ]}
+                onChange={(val) => setViewLimit(val === "all" ? "all" : Number(val))}
+              />
+            </div>
+            <span className="mb-2 text-[11px] text-slate-500">
+              Showing {activeSeries.length} of {series.length} lines (ranked by volume)
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Interactive Legend (Unified toggle + remove) */}
       <div className="flex flex-wrap items-center gap-2">
-        {displayedSeries.map((s, idx) => {
+        {displayedLegendSeries.map((s, idx) => {
           const color = getSeriesColor(idx);
           const isHidden = hiddenIds.has(s.seriesId);
           const isSelected = selectedGeoCode === s.geoCode;
@@ -494,13 +537,13 @@ export function D3MonthlyLineChart({
             </div>
           );
         })}
-        {series.length > 12 && (
+        {activeSeries.length > 12 && (
           <button
             type="button"
             onClick={() => setShowAllSeries((v) => !v)}
             className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-slate-100"
           >
-            {showAllSeries ? "Show fewer places" : `+${series.length - 12} more places`}
+            {showAllSeries ? "Show fewer places" : `+${activeSeries.length - 12} more places`}
           </button>
         )}
       </div>

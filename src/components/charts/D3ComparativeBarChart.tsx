@@ -324,25 +324,28 @@ export function D3ComparativeBarChart({
         </div>
 
         {items.length > 15 && (
-          <div className="relative pb-0.5">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchFilter}
-              onChange={(e) => setSearchFilter(e.target.value)}
-              placeholder="Search places in chart..."
-              className="w-48 rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-hidden"
-            />
-            {searchFilter && (
-              <button
-                type="button"
-                onClick={() => setSearchFilter("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                aria-label="Clear place search"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          <div className="w-48">
+            <span className="mb-1 block text-[11px] font-medium text-slate-700">Search</span>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                placeholder="Search places in chart..."
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 transition-colors focus:border-blue-600 focus:outline-hidden"
+              />
+              {searchFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSearchFilter("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  aria-label="Clear place search"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
