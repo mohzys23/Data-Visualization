@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import type { BreakdownBarGroup, MeasureUnitMeta } from "@/lib/types/data";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import {
   formatCompactAxisTick,
   formatMetricValue,
@@ -44,8 +45,20 @@ export function D3BreakdownBarChart({
     x: number;
     y: number;
   } | null>(null);
+  const [viewLimit, setViewLimit] = useState<number | "all">(() =>
+    groups.length > 20 ? 20 : "all"
+  );
 
-  const displayGroups = useMemo(() => groups.slice(0, 14), [groups]);
+  const displayGroups = useMemo(() => {
+    if (viewLimit === "all") return groups;
+    return groups.slice(0, viewLimit);
+  }, [groups, viewLimit]);
+
+  const isWide = displayGroups.length > 20;
+  const svgWidth = isWide
+    ? Math.max(width, displayGroups.length * 48 + 100)
+    : width;
+
   const height = 390;
   const margin = useMemo(() => ({ top: 20, right: 24, bottom: 88, left: 78 }), []);
 
@@ -57,7 +70,7 @@ export function D3BreakdownBarChart({
 
     if (displayGroups.length === 0 || partLabels.length < 2) return;
 
-    const innerW = Math.max(240, width - margin.left - margin.right);
+    const innerW = Math.max(240, svgWidth - margin.left - margin.right);
     const innerH = Math.max(160, height - margin.top - margin.bottom);
     const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
@@ -247,7 +260,7 @@ export function D3BreakdownBarChart({
     mode,
     displayGroups,
     partLabels,
-    width,
+    svgWidth,
     height,
     margin,
     unitMeta,
@@ -266,27 +279,47 @@ export function D3BreakdownBarChart({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3 text-xs">
-        {partLabels.map((p, idx) => (
-          <span key={p.key} className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-            <span
-              className="h-3 w-3 rounded-xs"
-              style={{ backgroundColor: getSeriesColor(idx) }}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-3">
+          {partLabels.map((p, idx) => (
+            <span key={p.key} className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+              <span
+                className="h-3 w-3 rounded-xs"
+                style={{ backgroundColor: getSeriesColor(idx) }}
+              />
+              {p.label} ({p.key})
+            </span>
+          ))}
+        </div>
+
+        {groups.length > 20 && (
+          <div className="w-36">
+            <SelectDropdown
+              id="breakdown-limit-select"
+              label="Show"
+              value={String(viewLimit)}
+              options={[
+                { value: "20", label: "Top 20" },
+                { value: "50", label: "Top 50" },
+                { value: "all", label: `All (${groups.length})` },
+              ]}
+              onChange={(val) => setViewLimit(val === "all" ? "all" : Number(val))}
             />
-            {p.label} ({p.key})
-          </span>
-        ))}
+          </div>
+        )}
       </div>
 
       <div ref={containerRef} className="relative w-full">
-        <svg
-          ref={svgRef}
-          width={width}
-          height={height}
-          role="img"
-          aria-label={`${mode === "stacked" ? "Stacked" : "Grouped"} D3 bar chart of ${unitMeta.label}`}
-          className="overflow-visible"
-        />
+        <div className={isWide ? "w-full overflow-x-auto pb-2" : "w-full"}>
+          <svg
+            ref={svgRef}
+            width={svgWidth}
+            height={height}
+            role="img"
+            aria-label={`${mode === "stacked" ? "Stacked" : "Grouped"} D3 bar chart of ${unitMeta.label}`}
+            className="overflow-visible"
+          />
+        </div>
 
         {hovered && (
           <div
@@ -312,6 +345,9 @@ export function D3BreakdownBarChart({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
         <span>
+          {displayGroups.length === groups.length
+            ? `Showing all ${groups.length} places.`
+            : `Showing top ${displayGroups.length} of ${groups.length} places.`}{" "}
           {mode === "stacked"
             ? "Stacked bars show Domestic and Foreign visitors combined as parts of the total."
             : "Grouped bars show values side-by-side on a shared baseline for easy comparison."}

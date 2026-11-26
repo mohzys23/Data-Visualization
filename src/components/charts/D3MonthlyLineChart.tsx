@@ -71,6 +71,12 @@ export function D3MonthlyLineChart({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [hoveredSeriesId, setHoveredSeriesId] = useState<string | null>(null);
+  const [showAllSeries, setShowAllSeries] = useState(false);
+
+  const displayedSeries = useMemo(() => {
+    if (showAllSeries || series.length <= 12) return series;
+    return series.slice(0, 12);
+  }, [series, showAllSeries]);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
   useEffect(() => {
@@ -438,7 +444,7 @@ export function D3MonthlyLineChart({
     <div className="space-y-3">
       {/* Interactive Legend (Unified toggle + remove) */}
       <div className="flex flex-wrap items-center gap-2">
-        {series.map((s, idx) => {
+        {displayedSeries.map((s, idx) => {
           const color = getSeriesColor(idx);
           const isHidden = hiddenIds.has(s.seriesId);
           const isSelected = selectedGeoCode === s.geoCode;
@@ -488,6 +494,15 @@ export function D3MonthlyLineChart({
             </div>
           );
         })}
+        {series.length > 12 && (
+          <button
+            type="button"
+            onClick={() => setShowAllSeries((v) => !v)}
+            className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-slate-100"
+          >
+            {showAllSeries ? "Show fewer places" : `+${series.length - 12} more places`}
+          </button>
+        )}
       </div>
 
       {/* Responsive SVG + Tooltip */}
