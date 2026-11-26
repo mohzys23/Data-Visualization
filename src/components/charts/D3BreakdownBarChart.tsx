@@ -303,7 +303,7 @@ export function D3BreakdownBarChart({
             </div>
             {hovered.missingCount > 0 && (
               <div className="mt-0.5 text-[11px] text-red-700">
-                Missing/confidential observations excluded: {hovered.missingCount}
+                Missing or withheld months excluded: {hovered.missingCount}
               </div>
             )}
           </div>
@@ -313,8 +313,8 @@ export function D3BreakdownBarChart({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
         <span>
           {mode === "stacked"
-            ? "Stacked bars enabled strictly because NR is additive across mutually exclusive Domestic + Foreign parts."
-            : "Grouped bars maintain a shared baseline for accurate side-by-side comparison."}
+            ? "Stacked bars show Domestic and Foreign visitors combined as parts of the total."
+            : "Grouped bars show values side-by-side on a shared baseline for easy comparison."}
         </span>
         <span>{aggregationNote}</span>
       </div>

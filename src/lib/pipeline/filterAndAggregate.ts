@@ -319,15 +319,18 @@ export function buildComparativeBarChartData(
 
   const useSum = !onlyAnnual && unitMeta.isAdditiveAcrossMonths;
   const distinctPeriods = new Set(workingRows.map((o) => o.periodKey));
+  const distinctYears = Array.from(new Set(workingRows.map((o) => o.year))).sort((a, b) => a - b);
   const isSinglePeriod = distinctPeriods.size === 1;
 
   const aggregationNote = onlyAnnual
-    ? `Published annual TOTAL row (${unitMeta.shortLabel}) — direct Eurostat observation, no re-summation.`
+    ? distinctYears.length === 1
+      ? `Official annual total for ${distinctYears[0]} (${unitMeta.shortLabel}) directly from Eurostat.`
+      : `Average across ${distinctYears.length} selected years (${distinctYears.join(", ")}) in ${unitMeta.shortLabel}.`
     : isSinglePeriod
-      ? `Direct single-period observation (${Array.from(distinctPeriods)[0]}) in ${unitMeta.shortLabel}.`
+      ? `Single month value (${Array.from(distinctPeriods)[0]}) in ${unitMeta.shortLabel}.`
       : useSum
-        ? `Sum of observed monthly ${unitMeta.shortLabel} across ${distinctPeriods.size} selected month(s). Missing/confidential months are excluded (not treated as zero) and counted separately.`
-        : `Mean of observed monthly ${unitMeta.shortLabel} across ${distinctPeriods.size} selected month(s) because ${unitMeta.code} is a non-additive percentage/rate.`;
+        ? `Total across ${distinctPeriods.size} selected month(s) in ${unitMeta.shortLabel}. Missing months are left blank rather than counted as zero.`
+        : `Average across ${distinctPeriods.size} selected month(s) in ${unitMeta.shortLabel}.`;
 
   const items: ComparativeBarItem[] = Array.from(buckets.entries())
     .map(([key, rows]) => {
@@ -370,10 +373,13 @@ export function buildComparativeBarChartData(
         missingMonths,
         flaggedCount,
         confidentialCount,
-        periodDescription:
-          yearsSpan.length === 1
-            ? `${yearsSpan[0]} (${observedMonths} obs.)`
-            : `${yearsSpan[0]}–${yearsSpan[yearsSpan.length - 1]} (${observedMonths} obs.)`,
+        periodDescription: onlyAnnual
+          ? yearsSpan.length === 1
+            ? `${yearsSpan[0]}`
+            : `${yearsSpan[0]}–${yearsSpan[yearsSpan.length - 1]}`
+          : yearsSpan.length === 1
+            ? `${yearsSpan[0]} (${observedMonths} month${observedMonths === 1 ? "" : "s"})`
+            : `${yearsSpan[0]}–${yearsSpan[yearsSpan.length - 1]} (${observedMonths} months)`,
       };
     })
     .sort((a, b) => {
@@ -625,7 +631,7 @@ export function executeExplorerQuery(
   }
   if (lineChart.series.length > 10) {
     warnings.push(
-      `${lineChart.series.length} series are active; comparing more than 8–10 lines simultaneously reduces perceptual legibility. Narrow the region selector or switch to Comparative Bar Chart.`
+      `${lineChart.series.length} lines are currently visible. Comparing more than 8–10 lines makes the chart hard to read — choose fewer places or switch to the Bar Chart for easier comparison.`
     );
   }
 
@@ -633,15 +639,20 @@ export function executeExplorerQuery(
     rawQuery.months.length === 1 && rawQuery.months[0] === "TOTAL"
       ? {
           method: "annual_total_row",
-          label: "Direct Published Annual Total",
+          label:
+            rawQuery.years.length > 1
+              ? `Annual Total (${rawQuery.years.join(", ")})`
+              : "Official Annual Total",
           explanation:
-            "Displaying Eurostat's published annual TOTAL observation directly without summing monthly rows.",
+            rawQuery.years.length > 1
+              ? `Displaying Eurostat's published annual numbers across ${rawQuery.years.length} selected years.`
+              : "Displaying Eurostat's official annual total numbers directly.",
           isAdditiveUnit: unitMeta.isAdditiveAcrossPlaces,
         }
       : {
           method: "direct_observation",
-          label: "Direct Monthly Observation (No Re-Aggregation)",
-          explanation: `Monthly line points plot exact ${unitMeta.shortLabel} observations per (region, month, residence). Comparative/breakdown bars apply explicit ${unitMeta.isAdditiveAcrossMonths ? "sum" : "mean"} across selected months.`,
+          label: "Monthly Values",
+          explanation: `Monthly line points show exact ${unitMeta.shortLabel} values for each place and month. Comparative bars show the ${unitMeta.isAdditiveAcrossMonths ? "total sum" : "average"} across selected months.`,
           isAdditiveUnit: unitMeta.isAdditiveAcrossPlaces,
         };
 

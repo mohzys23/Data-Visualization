@@ -36,11 +36,11 @@ export function RecordsTable({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
         <div>
           <h3 className="text-sm font-semibold text-slate-900">
-            Filtered Canonical Observations
+            Filtered Data Records
           </h3>
           <p className="text-xs text-slate-500">
             Showing {rows.length.toLocaleString("en-US")} of {totalRows.toLocaleString("en-US")}{" "}
-            matching rows · Click any row for Details-on-Demand &amp; chart coordination
+            matching rows · Click any row to highlight it on the chart
           </p>
         </div>
         <button
@@ -56,7 +56,7 @@ export function RecordsTable({
 
       {rows.length === 0 ? (
         <div className="px-6 py-10 text-center text-xs text-slate-500">
-          No observations match the current filter combination.
+          No records match the current filter combination.
         </div>
       ) : (
         <div className="overflow-x-auto">

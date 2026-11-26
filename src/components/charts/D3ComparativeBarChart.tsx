@@ -235,12 +235,12 @@ export function D3ComparativeBarChart({
             <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
               {hovered.item.missingMonths > 0 && (
                 <div className="text-red-700">
-                  Missing/confidential months excluded: {hovered.item.missingMonths}
+                  Missing months excluded: {hovered.item.missingMonths}
                 </div>
               )}
               {hovered.item.flaggedCount > 0 && (
                 <div className="text-amber-800">
-                  Flagged observations (e/u): {hovered.item.flaggedCount}
+                  Quality warnings: {hovered.item.flaggedCount}
                 </div>
               )}
             </div>
@@ -250,7 +250,9 @@ export function D3ComparativeBarChart({
 
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
         <span>
-          Showing top {displayItems.length} of {items.length} compared entries. Click a bar to coordinate with the table.
+          {displayItems.length === items.length
+            ? `Showing all ${items.length} places. Click any bar to highlight its details in the table below.`
+            : `Showing top ${displayItems.length} of ${items.length} places. Click any bar to highlight its details in the table below.`}
         </span>
         <span className="text-slate-500">{aggregationNote}</span>
       </div>

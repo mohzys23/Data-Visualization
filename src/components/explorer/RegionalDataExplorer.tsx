@@ -639,7 +639,7 @@ export function RegionalDataExplorer() {
 
                   <dl className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
                     {[
-                      ["Observations", "587,590 rows"],
+                      ["Total Records", "587,590 rows"],
                       ["Countries", "35 European"],
                       ["Time Span", "2020 – 2025"],
                       ["NUTS Levels", "0, 1, 2 & 3"],
@@ -1180,11 +1180,22 @@ export function RegionalDataExplorer() {
                     })}
                   </div>
                   {showNutsInfo && (
-                    <p className="rounded-lg border border-sky-200 bg-sky-50 p-2 text-[11px] leading-relaxed text-sky-950">
-                      <strong>Eurostat NUTS</strong> regions are statistical units (0 = country, 1 =
-                      major region, 2 = basic region, 3 = small region) and may differ from local
-                      states or provinces. NUTS 3 starts in 2024 for 19 countries.
-                    </p>
+                    <div className="space-y-1.5 rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-[11px] leading-relaxed text-sky-950">
+                      <p>
+                        <strong>NUTS</strong> stands for{" "}
+                        <strong className="text-blue-900">Nomenclature of Territorial Units for Statistics</strong>—the
+                        European Union&apos;s standard system for dividing countries into comparable areas:
+                      </p>
+                      <ul className="list-disc pl-3.5 space-y-0.5 text-[10.5px] text-sky-900">
+                        <li><strong>Level 0</strong>: Country (national totals)</li>
+                        <li><strong>Level 1</strong>: Major socio-economic regions</li>
+                        <li><strong>Level 2</strong>: Basic regions / provinces / counties</li>
+                        <li><strong>Level 3</strong>: Small regions / districts (starts in 2024 for 19 countries)</li>
+                      </ul>
+                      <p className="text-[10px] text-sky-800 border-t border-sky-200/60 pt-1">
+                        These statistical boundaries are designed for economic comparisons and may differ from local administrative provinces.
+                      </p>
+                    </div>
                   )}
                 </div>
               )}
@@ -1208,14 +1219,37 @@ export function RegionalDataExplorer() {
               {/* Time Period */}
               <div className="space-y-2 border-t border-slate-100 pt-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-700">Years</span>
-                  <button
-                    type="button"
-                    onClick={() => updateQuery({ years: [...overview.dimensions.years] })}
-                    className="text-[11px] font-medium text-blue-700 hover:underline"
-                  >
-                    All
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-medium text-slate-700">Years</span>
+                    <span className="text-[10px] text-slate-400">
+                      ({query.years.length} of {overview.dimensions.years.length})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateQuery({
+                          years:
+                            overview.dimensions.years.length > 2
+                              ? overview.dimensions.years.slice(-2)
+                              : [...overview.dimensions.years],
+                        })
+                      }
+                      className="text-[11px] font-medium text-slate-500 hover:text-slate-900"
+                      title="Reset to latest years"
+                    >
+                      Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateQuery({ years: [...overview.dimensions.years] })}
+                      className="text-[11px] font-medium text-blue-700 hover:underline"
+                      title="Select all available years"
+                    >
+                      All
+                    </button>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {overview.dimensions.years.map((y) => {
@@ -1424,13 +1458,16 @@ export function RegionalDataExplorer() {
                         />
                         Confidential gaps (C)
                       </label>
-                      <label className="flex items-center gap-2">
+                      <label
+                        className="flex items-center gap-2"
+                        title="Includes historical region codes from before the 2024 boundary revision (such as older Dutch and Portuguese regions) so you don't lose older data."
+                      >
                         <input
                           type="checkbox"
                           checked={query.includeLegacyNuts}
                           onChange={(e) => updateQuery({ includeLegacyNuts: e.target.checked })}
                         />
-                        Legacy NUTS 2021 codes
+                        <span>Older region borders (2021)</span>
                       </label>
                     </div>
                   </div>
@@ -1471,13 +1508,19 @@ export function RegionalDataExplorer() {
               {result && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-                    <p className="text-[11px] text-slate-500">Observations</p>
+                    <p className="text-[11px] text-slate-500">Reported Data Points</p>
                     <p className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
                       {result.summary.observedRows.toLocaleString("en-US")}
+                      <span className="ml-1 text-xs font-normal text-slate-400">
+                        / {result.summary.totalMatchingRows.toLocaleString("en-US")} total
+                      </span>
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-500">
                       {result.summary.distinctGeoCount} place(s) · {result.summary.distinctPeriodCount}{" "}
                       period(s)
+                      {result.summary.missingRows > 0 && (
+                        <span className="text-rose-600"> ({result.summary.missingRows} missing)</span>
+                      )}
                     </p>
                   </div>
 
@@ -1509,7 +1552,7 @@ export function RegionalDataExplorer() {
                   </div>
 
                   <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-                    <p className="text-[11px] text-slate-500">Flagged Observations</p>
+                    <p className="text-[11px] text-slate-500">Quality Warnings</p>
                     <p className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
                       {result.summary.estimatedRows + result.summary.lowReliabilityRows}
                     </p>
@@ -1535,8 +1578,13 @@ export function RegionalDataExplorer() {
                     </div>
                     {result && (
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {result.aggregation.label} · {query.regions.length} place(s) ·{" "}
-                        {query.years.join(", ")} ({monthModeLabel})
+                        {result.aggregation.label} ·{" "}
+                        {query.regions.length > 0 && query.regions.length > result.summary.distinctGeoCount
+                          ? `${result.summary.distinctGeoCount} of ${query.regions.length} places with records`
+                          : `${result.summary.distinctGeoCount} place${result.summary.distinctGeoCount === 1 ? "" : "s"}`}
+                        {" · "}
+                        {query.years.join(", ")}
+                        {monthModeLabel !== "Annual Total" ? ` (${monthModeLabel})` : ""}
                       </p>
                     )}
                   </div>
@@ -1715,7 +1763,7 @@ export function RegionalDataExplorer() {
                           obsFlag: item.flaggedCount > 0 ? "flagged" : null,
                           obsFlagLabel:
                             item.flaggedCount > 0
-                              ? `${item.flaggedCount} flagged observation(s)`
+                              ? `${item.flaggedCount} quality warning${item.flaggedCount === 1 ? "" : "s"}`
                               : null,
                           confStatus: item.confidentialCount > 0 ? "C" : null,
                           confStatusLabel:
@@ -1766,31 +1814,44 @@ export function RegionalDataExplorer() {
 
                 {focus && (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs">
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                        Selected
+                      </span>
                       <span className="font-semibold text-slate-900">{focus.label}</span>
-                      <span className="font-mono text-slate-600">{focus.periodKey}</span>
-                      <span className="font-mono font-bold text-blue-700 tabular-nums">
+                      {focus.periodKey && !focus.label.includes(focus.periodKey) && (
+                        <span className="rounded bg-blue-100 px-2 py-0.5 font-medium text-blue-900">
+                          {focus.periodKey}
+                        </span>
+                      )}
+                      <span className="font-mono font-bold text-blue-800 tabular-nums">
                         {result
                           ? formatMetricValue(focus.value, result.unitMeta)
                           : String(focus.value ?? "null")}
                       </span>
+                      {focus.isTrueZero && (
+                        <span className="rounded bg-sky-100 px-2 py-0.5 font-medium text-sky-800">
+                          True Zero (0.0)
+                        </span>
+                      )}
                       {focus.confStatus && (
-                        <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-red-800">
-                          Confidential ({focus.confStatus})
+                        <span className="rounded bg-red-100 px-2 py-0.5 font-medium text-red-800">
+                          {focus.confStatusLabel ?? "Withheld for privacy"}
                         </span>
                       )}
                       {focus.obsFlag && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900">
-                          {focus.obsFlagLabel ?? focus.obsFlag}
+                        <span className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-900">
+                          {focus.obsFlagLabel ?? "Quality warning"}
                         </span>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => setFocus(null)}
-                      className="text-slate-500 hover:text-slate-900"
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-blue-100 hover:text-slate-900"
                       aria-label="Clear selection"
                     >
+                      <span>Clear</span>
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>

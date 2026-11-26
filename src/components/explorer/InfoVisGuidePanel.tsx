@@ -29,7 +29,7 @@ export function InfoVisGuidePanel() {
           <ul className="mt-2.5 space-y-2 leading-relaxed">
             <li>
               <strong>Dataset Type:</strong> Multidimensional Temporal Table (587,590 observations)
-              coupled with a 4-level Geographic Tree (Eurostat NUTS 0 → 1 → 2 → 3 plus 1
+              coupled with a 4-level Geographic Hierarchy (Eurostat NUTS—<em>Nomenclature of Territorial Units for Statistics</em>: Level 0 Country → Level 1 Major Region → Level 2 Basic Province → Level 3 Small District, plus 1
               supranational aggregate <code>EU27_2020</code>).
             </li>
             <li>

@@ -564,19 +564,19 @@ export function D3MonthlyLineChart({
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-4 bg-blue-700" />
-            Observed line (breaks on missing data)
+            Reported values (line breaks on missing data)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-2.5 rotate-45 border-2 border-blue-700 bg-white" />
-            True zero (0 observed)
+            True zero
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-blue-700 bg-white" />
-            Flagged (e / u)
+            Quality warning
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-3 w-0.5 bg-red-600" />
-            Suppressed / Missing tick (never plotted as 0)
+            Missing or withheld
           </span>
         </div>
         <span className="text-xs text-slate-500">{aggregationExplanation}</span>
