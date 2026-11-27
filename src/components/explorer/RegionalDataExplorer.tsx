@@ -254,6 +254,8 @@ export function RegionalDataExplorer() {
   const [showMonthGrid, setShowMonthGrid] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportMenu, setShowReportMenu] = useState(false);
+  const [showAllFilterChips, setShowAllFilterChips] = useState(false);
+  const [chartViewLimit, setChartViewLimit] = useState<number | "all">(20);
   const [lastChartSvg, setLastChartSvg] = useState<string | null>(null);
   const [customDraft, setCustomDraft] = useState<EditableReportDraft | null>(null);
   const chartWrapperRef = useRef<HTMLDivElement | null>(null);
@@ -449,6 +451,92 @@ export function RegionalDataExplorer() {
     }
     return Array.from(set).sort((a, b) => a - b);
   }, [overview, query]);
+
+  // Ordered places matching the active chart idiom and ranked rows
+  const activeChartPlaces = useMemo(() => {
+    if (!result) {
+      if (!query?.regions || !overview) return [];
+      return query.regions.map((code) => {
+        const reg = overview.dimensions.regions.find((r) => r.code === code);
+        return { code, label: reg ? `${reg.displayName} (${code})` : code };
+      });
+    }
+
+    if (activeIdiom === "bar") {
+      return result.barChart.items.map((it) => ({
+        code: it.geoCode,
+        label: it.label,
+      }));
+    }
+
+    if (activeIdiom === "grouped-bar" || activeIdiom === "stacked-bar") {
+      return result.breakdownChart.groups.map((grp) => ({
+        code: grp.geoCode,
+        label: grp.groupLabel,
+      }));
+    }
+
+    if (activeIdiom === "line") {
+      return [...result.lineChart.series]
+        .sort((a, b) => {
+          const sumA = a.points.reduce((acc, pt) => acc + (pt.value ?? 0), 0);
+          const sumB = b.points.reduce((acc, pt) => acc + (pt.value ?? 0), 0);
+          return sumB - sumA;
+        })
+        .map((s) => ({
+          code: s.geoCode,
+          label: s.label,
+        }));
+    }
+
+    // Default / Table: use comparative bar items order (descending total volume)
+    return result.barChart.items.map((it) => ({
+      code: it.geoCode,
+      label: it.label,
+    }));
+  }, [result, activeIdiom, query?.regions, overview]);
+
+  const displayedPlaceChips = useMemo(() => {
+    if (chartViewLimit === "all") {
+      if (showAllFilterChips || activeChartPlaces.length <= 20) {
+        return activeChartPlaces;
+      }
+      return activeChartPlaces.slice(0, 20);
+    }
+    const limit = typeof chartViewLimit === "number" ? chartViewLimit : 20;
+    return activeChartPlaces.slice(0, limit);
+  }, [activeChartPlaces, chartViewLimit, showAllFilterChips]);
+
+  const activeWarnings = useMemo(() => {
+    if (!result) return [];
+    return result.warnings
+      .filter((w) => {
+        if (w.includes("lines are currently visible")) {
+          if (activeIdiom !== "line") return false;
+          const visibleCount =
+            chartViewLimit === "all"
+              ? result.lineChart.series.length
+              : typeof chartViewLimit === "number"
+                ? Math.min(chartViewLimit, result.lineChart.series.length)
+                : result.lineChart.series.length;
+          if (visibleCount <= 10) return false;
+          return true;
+        }
+        return true;
+      })
+      .map((w) => {
+        if (w.includes("lines are currently visible")) {
+          const visibleCount =
+            chartViewLimit === "all"
+              ? result.lineChart.series.length
+              : typeof chartViewLimit === "number"
+                ? Math.min(chartViewLimit, result.lineChart.series.length)
+                : result.lineChart.series.length;
+          return `${visibleCount} lines are currently visible. Comparing more than 8–10 lines makes the chart hard to read — choose fewer places or switch to the Bar Chart for easier comparison.`;
+        }
+        return w;
+      });
+  }, [result, activeIdiom, chartViewLimit]);
 
   const updateQuery = (patch: Partial<ExplorerQuery>) => {
     setQuery((prev) => (prev ? { ...prev, ...patch, page: patch.page ?? 1 } : prev));
@@ -1493,9 +1581,9 @@ export function RegionalDataExplorer() {
                 </div>
               )}
 
-              {result && result.warnings.length > 0 && (
+              {result && activeWarnings.length > 0 && (
                 <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-950">
-                  {result.warnings.map((w) => (
+                  {activeWarnings.map((w) => (
                     <p key={w} className="flex items-start gap-2">
                       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
                       <span>{w}</span>
@@ -1654,33 +1742,72 @@ export function RegionalDataExplorer() {
                   )}
                 </div>
 
-                {/* Selected place chips when not using the Line Chart's unified colored legend */}
-                {query.regions.length > 0 && activeIdiom !== "line" && (
+                {/* Selected place chips following the active chart's ordered rows and limit */}
+                {displayedPlaceChips.length > 0 && activeIdiom !== "line" && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {query.regions.slice(0, 12).map((code) => {
-                      const reg = overview.dimensions.regions.find((r) => r.code === code);
+                    {displayedPlaceChips.map((p) => {
+                      const isSelected = focus?.geoCode === p.code;
                       return (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() =>
-                            updateQuery({
-                              regions: query.regions.filter((r) => r !== code),
-                            })
-                          }
-                          title="Click to remove this place"
-                          className="inline-flex touch-manipulation items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                        <div
+                          key={p.code}
+                          className={`inline-flex touch-manipulation items-center gap-1.5 rounded-full border pl-3 pr-2 py-1 text-xs font-medium transition ${
+                            isSelected
+                              ? "border-slate-900 bg-slate-900 text-white"
+                              : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+                          }`}
                         >
-                          <span>{reg?.displayName ?? code}</span>
-                          <span className="font-mono text-[11px] text-slate-400">{code}</span>
-                          <X className="h-3.5 w-3.5" />
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (focus?.geoCode === p.code) {
+                                setFocus(null);
+                              } else {
+                                setFocus({
+                                  geoCode: p.code,
+                                  label: p.label,
+                                  periodKey: "",
+                                  value: null,
+                                  isTrueZero: false,
+                                  obsFlag: null,
+                                  obsFlagLabel: null,
+                                  confStatus: null,
+                                  confStatusLabel: null,
+                                });
+                              }
+                            }}
+                            title="Click to highlight in chart"
+                            className="max-w-[220px] truncate"
+                          >
+                            <span>{p.label}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateQuery({
+                                regions: query.regions.filter((r) => r !== p.code),
+                              })
+                            }
+                            aria-label={`Remove ${p.label}`}
+                            title="Remove place"
+                            className={`ml-1 rounded-full p-0.5 transition ${
+                              isSelected
+                                ? "text-slate-300 hover:bg-slate-700 hover:text-white"
+                                : "text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            }`}
+                          >
+                            <span className="block text-sm leading-none font-bold">×</span>
+                          </button>
+                        </div>
                       );
                     })}
-                    {query.regions.length > 12 && (
-                      <span className="text-xs text-slate-500">
-                        +{query.regions.length - 12} more
-                      </span>
+                    {chartViewLimit === "all" && activeChartPlaces.length > 20 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllFilterChips((v) => !v)}
+                        className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-slate-100"
+                      >
+                        {showAllFilterChips ? "Show fewer places" : `+${activeChartPlaces.length - 20} more places`}
+                      </button>
                     )}
                     <button
                       type="button"
@@ -1746,6 +1873,8 @@ export function RegionalDataExplorer() {
                           regions: query.regions.filter((r) => r !== geoCode),
                         })
                       }
+                      viewLimit={chartViewLimit}
+                      onViewLimitChange={setChartViewLimit}
                     />
                   ) : activeIdiom === "bar" ? (
                     <D3ComparativeBarChart
@@ -1753,6 +1882,8 @@ export function RegionalDataExplorer() {
                       unitMeta={result.unitMeta}
                       aggregationNote={result.barChart.aggregationNote}
                       selectedGeoCode={focus?.geoCode ?? null}
+                      viewLimit={chartViewLimit}
+                      onViewLimitChange={setChartViewLimit}
                       onSelectGeo={(code, item) =>
                         setFocus({
                           geoCode: code,
@@ -1781,6 +1912,8 @@ export function RegionalDataExplorer() {
                       unitMeta={result.unitMeta}
                       aggregationNote={result.breakdownChart.aggregationNote}
                       selectedGeoCode={focus?.geoCode ?? null}
+                      viewLimit={chartViewLimit}
+                      onViewLimitChange={setChartViewLimit}
                       onSelectGeo={(code, label, val) =>
                         setFocus({
                           geoCode: code,

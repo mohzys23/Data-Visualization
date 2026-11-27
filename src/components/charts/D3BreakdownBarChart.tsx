@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import type { BreakdownBarGroup, MeasureUnitMeta } from "@/lib/types/data";
-import { SelectDropdown } from "@/components/ui/SelectDropdown";
+import { SelectDropdown, type DropdownOption } from "@/components/ui/SelectDropdown";
 import {
   formatCompactAxisTick,
   formatMetricValue,
@@ -19,6 +19,8 @@ interface D3BreakdownBarChartProps {
   aggregationNote: string;
   selectedGeoCode: string | null;
   onSelectGeo: (geoCode: string, groupLabel: string, value: number | null) => void;
+  viewLimit?: number | "all";
+  onViewLimitChange?: (limit: number | "all") => void;
 }
 
 /**
@@ -34,6 +36,8 @@ export function D3BreakdownBarChart({
   aggregationNote,
   selectedGeoCode,
   onSelectGeo,
+  viewLimit: externalViewLimit,
+  onViewLimitChange,
 }: D3BreakdownBarChartProps) {
   const { ref: containerRef, width } = useContainerWidth<HTMLDivElement>(820);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -45,14 +49,29 @@ export function D3BreakdownBarChart({
     x: number;
     y: number;
   } | null>(null);
-  const [viewLimit, setViewLimit] = useState<number | "all">(() =>
+  const [internalViewLimit, setInternalViewLimit] = useState<number | "all">(() =>
     groups.length > 20 ? 20 : "all"
   );
+  const viewLimit = externalViewLimit ?? internalViewLimit;
+  const setViewLimit = (limit: number | "all") => {
+    setInternalViewLimit(limit);
+    onViewLimitChange?.(limit);
+  };
 
   const displayGroups = useMemo(() => {
     if (viewLimit === "all") return groups;
     return groups.slice(0, viewLimit);
   }, [groups, viewLimit]);
+
+  const limitOptions = useMemo<DropdownOption[]>(() => {
+    const opts: DropdownOption[] = [];
+    if (groups.length > 10) opts.push({ value: "10", label: "Top 10" });
+    if (groups.length > 20) opts.push({ value: "20", label: "Top 20" });
+    if (groups.length > 50) opts.push({ value: "50", label: "Top 50" });
+    if (groups.length > 100) opts.push({ value: "100", label: "Top 100" });
+    opts.push({ value: "all", label: `All (${groups.length})` });
+    return opts;
+  }, [groups.length]);
 
   const isWide = displayGroups.length > 20;
   const svgWidth = isWide
@@ -292,17 +311,13 @@ export function D3BreakdownBarChart({
           ))}
         </div>
 
-        {groups.length > 20 && (
+        {groups.length > 10 && (
           <div className="w-36">
             <SelectDropdown
               id="breakdown-limit-select"
               label="Show"
               value={String(viewLimit)}
-              options={[
-                { value: "20", label: "Top 20" },
-                { value: "50", label: "Top 50" },
-                { value: "all", label: `All (${groups.length})` },
-              ]}
+              options={limitOptions}
               onChange={(val) => setViewLimit(val === "all" ? "all" : Number(val))}
             />
           </div>

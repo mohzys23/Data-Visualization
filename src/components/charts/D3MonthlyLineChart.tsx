@@ -7,7 +7,7 @@ import type {
   LineSeriesPoint,
   MeasureUnitMeta,
 } from "@/lib/types/data";
-import { SelectDropdown } from "@/components/ui/SelectDropdown";
+import { SelectDropdown, type DropdownOption } from "@/components/ui/SelectDropdown";
 import {
   formatCompactAxisTick,
   formatMetricValue,
@@ -36,6 +36,8 @@ interface D3MonthlyLineChartProps {
   selectedGeoCode: string | null;
   onSelectFocus: (focus: SelectedChartFocus | null) => void;
   onRemoveGeo?: (geoCode: string) => void;
+  viewLimit?: number | "all";
+  onViewLimitChange?: (limit: number | "all") => void;
 }
 
 interface TooltipState {
@@ -67,17 +69,24 @@ export function D3MonthlyLineChart({
   selectedGeoCode,
   onSelectFocus,
   onRemoveGeo,
+  viewLimit: externalViewLimit,
+  onViewLimitChange,
 }: D3MonthlyLineChartProps) {
   const { ref: containerRef, width } = useContainerWidth<HTMLDivElement>(820);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [hoveredSeriesId, setHoveredSeriesId] = useState<string | null>(null);
   const [showAllSeries, setShowAllSeries] = useState(false);
-  const [viewLimit, setViewLimit] = useState<number | "all">(() =>
+  const [internalViewLimit, setInternalViewLimit] = useState<number | "all">(() =>
     series.length > 20 ? 20 : "all"
   );
+  const viewLimit = externalViewLimit ?? internalViewLimit;
+  const setViewLimit = (limit: number | "all") => {
+    setInternalViewLimit(limit);
+    onViewLimitChange?.(limit);
+  };
 
-  // Rank series by total observed volume so Top 20/50 highlights the most significant regions
+  // Rank series by total observed volume so Top 10/20/50/100 highlights the most significant regions
   const rankedSeries = useMemo(() => {
     return [...series].sort((a, b) => {
       const sumA = a.points.reduce((acc, pt) => acc + (pt.value ?? 0), 0);
@@ -91,10 +100,33 @@ export function D3MonthlyLineChart({
     return rankedSeries.slice(0, viewLimit);
   }, [rankedSeries, viewLimit]);
 
+  // Stable color map based on activeSeries ranking so line, dots, and legend always match
+  const seriesColorMap = useMemo(() => {
+    const map = new Map<string, string>();
+    activeSeries.forEach((s, idx) => {
+      map.set(s.seriesId, getSeriesColor(idx));
+    });
+    return map;
+  }, [activeSeries]);
+
+  const limitOptions = useMemo<DropdownOption[]>(() => {
+    const opts: DropdownOption[] = [];
+    if (series.length > 10) opts.push({ value: "10", label: "Top 10" });
+    if (series.length > 20) opts.push({ value: "20", label: "Top 20" });
+    if (series.length > 50) opts.push({ value: "50", label: "Top 50" });
+    if (series.length > 100) opts.push({ value: "100", label: "Top 100" });
+    opts.push({ value: "all", label: `All (${series.length})` });
+    return opts;
+  }, [series.length]);
+
+  // When a specific limit is selected (Top 10, Top 20, Top 50, Top 100), show all those legend chips.
+  // For 'All' with > 20 places, show top 20 by default with an expand toggle to keep the UI clean.
   const displayedLegendSeries = useMemo(() => {
-    if (showAllSeries || activeSeries.length <= 12) return activeSeries;
-    return activeSeries.slice(0, 12);
-  }, [activeSeries, showAllSeries]);
+    if (viewLimit !== "all" || showAllSeries || activeSeries.length <= 20) {
+      return activeSeries;
+    }
+    return activeSeries.slice(0, 20);
+  }, [activeSeries, viewLimit, showAllSeries]);
 
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
@@ -260,9 +292,8 @@ export function D3MonthlyLineChart({
       .x((d) => xScale(periodKeyToUtcDate(d.periodKey)))
       .y((d) => yScale(d.value as number));
 
-    series.forEach((s, idx) => {
-      if (hiddenIds.has(s.seriesId)) return;
-      const color = getSeriesColor(idx);
+    visibleSeries.forEach((s, idx) => {
+      const color = seriesColorMap.get(s.seriesId) ?? getSeriesColor(idx);
       const isEmphasized =
         (!hoveredSeriesId && !selectedGeoCode) ||
         hoveredSeriesId === s.seriesId ||
@@ -364,16 +395,15 @@ export function D3MonthlyLineChart({
         const gx = xScale(targetDate);
         guideLine.attr("x1", gx).attr("x2", gx).style("opacity", 1);
 
-        const entries = series
+        const entries = visibleSeries
           .map((s, sIdx) => {
-            if (hiddenIds.has(s.seriesId)) return null;
             const pt = s.points[idx];
             if (!pt) return null;
             return {
               seriesId: s.seriesId,
               label: s.label,
               geoCode: s.geoCode,
-              color: getSeriesColor(sIdx),
+              color: seriesColorMap.get(s.seriesId) ?? getSeriesColor(sIdx),
               point: pt,
             };
           })
@@ -427,6 +457,7 @@ export function D3MonthlyLineChart({
     series,
     visibleSeries,
     hiddenIds,
+    seriesColorMap,
     width,
     height,
     isMobile,
@@ -462,7 +493,7 @@ export function D3MonthlyLineChart({
   return (
     <div className="space-y-3">
       {/* Top Controls Using Our SelectDropdown Component */}
-      {series.length > 20 && (
+      {series.length > 10 && (
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-2.5">
           <div className="flex items-end gap-3">
             <div className="w-36">
@@ -470,11 +501,7 @@ export function D3MonthlyLineChart({
                 id="line-limit-select"
                 label="Show"
                 value={String(viewLimit)}
-                options={[
-                  { value: "20", label: "Top 20" },
-                  { value: "50", label: "Top 50" },
-                  { value: "all", label: `All (${series.length})` },
-                ]}
+                options={limitOptions}
                 onChange={(val) => setViewLimit(val === "all" ? "all" : Number(val))}
               />
             </div>
@@ -488,7 +515,7 @@ export function D3MonthlyLineChart({
       {/* Interactive Legend (Unified toggle + remove) */}
       <div className="flex flex-wrap items-center gap-2">
         {displayedLegendSeries.map((s, idx) => {
-          const color = getSeriesColor(idx);
+          const color = seriesColorMap.get(s.seriesId) ?? getSeriesColor(idx);
           const isHidden = hiddenIds.has(s.seriesId);
           const isSelected = selectedGeoCode === s.geoCode;
           return (
@@ -537,13 +564,13 @@ export function D3MonthlyLineChart({
             </div>
           );
         })}
-        {activeSeries.length > 12 && (
+        {viewLimit === "all" && activeSeries.length > 20 && (
           <button
             type="button"
             onClick={() => setShowAllSeries((v) => !v)}
             className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-slate-100"
           >
-            {showAllSeries ? "Show fewer places" : `+${activeSeries.length - 12} more places`}
+            {showAllSeries ? "Show fewer places" : `+${activeSeries.length - 20} more places`}
           </button>
         )}
       </div>
