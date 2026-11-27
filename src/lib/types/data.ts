@@ -320,6 +320,8 @@ export interface ExplorerQuery {
   pageSize?: number;
   sortBy?: "periodKey" | "geoCode" | "value" | "countryCode";
   sortDir?: "asc" | "desc";
+  chartLimit?: number | "all";
+  tableSearch?: string;
 }
 
 export interface VisualizationRecommendation {

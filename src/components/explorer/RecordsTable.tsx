@@ -1,6 +1,16 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { useMemo } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Search,
+  X,
+} from "lucide-react";
 import type { CanonicalObservation, MeasureUnitMeta } from "@/lib/types/data";
 import { formatMetricValue } from "@/components/charts/chartUtils";
 
@@ -16,6 +26,38 @@ interface RecordsTableProps {
   onPageChange: (page: number) => void;
   onExportCsv: () => void;
   onRowSelect: (obs: CanonicalObservation) => void;
+  sortBy?: "periodKey" | "geoCode" | "value" | "countryCode";
+  sortDir?: "asc" | "desc";
+  onSortChange?: (
+    sortBy: "periodKey" | "geoCode" | "value" | "countryCode",
+    sortDir: "asc" | "desc"
+  ) => void;
+  searchFilter?: string;
+  onSearchChange?: (val: string) => void;
+}
+
+function getPaginationItems(page: number, totalPages: number): Array<number | "..."> {
+  if (totalPages <= 6) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  // Always: 1, 2, [current], N-1, N — no neighbours
+  const show = new Set<number>([1, 2, totalPages - 1, totalPages]);
+  if (page > 2 && page < totalPages - 1) show.add(page);
+
+  const sorted = Array.from(show).sort((a, b) => a - b);
+  const result: Array<number | "..."> = [];
+
+  for (let i = 0; i < sorted.length; i++) {
+    const curr = sorted[i]!;
+    if (i > 0) {
+      const prev = sorted[i - 1]!;
+      if (curr - prev > 1) result.push("...");
+    }
+    result.push(curr);
+  }
+
+  return result;
 }
 
 export function RecordsTable({
@@ -30,7 +72,37 @@ export function RecordsTable({
   onPageChange,
   onExportCsv,
   onRowSelect,
+  sortBy,
+  sortDir = "asc",
+  onSortChange,
+  searchFilter,
+  onSearchChange,
 }: RecordsTableProps) {
+  const paginationItems = useMemo(
+    () => getPaginationItems(page, totalPages),
+    [page, totalPages]
+  );
+
+  const handleHeaderClick = (col: "periodKey" | "geoCode" | "value" | "countryCode") => {
+    if (!onSortChange) return;
+    if (sortBy === col) {
+      onSortChange(col, sortDir === "asc" ? "desc" : "asc");
+    } else {
+      onSortChange(col, col === "value" ? "desc" : "asc");
+    }
+  };
+
+  const renderSortIndicator = (col: "periodKey" | "geoCode" | "value" | "countryCode") => {
+    if (sortBy !== col) {
+      return <ArrowUpDown className="ml-1 inline h-3 w-3 text-slate-300" />;
+    }
+    return sortDir === "desc" ? (
+      <ArrowDown className="ml-1 inline h-3 w-3 text-blue-600 font-bold" />
+    ) : (
+      <ArrowUp className="ml-1 inline h-3 w-3 text-blue-600 font-bold" />
+    );
+  };
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
@@ -43,15 +115,41 @@ export function RecordsTable({
             matching rows · Click any row to highlight it on the chart
           </p>
         </div>
-        <button
-          type="button"
-          disabled={exporting || totalRows === 0}
-          onClick={onExportCsv}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-        >
-          <Download className="h-3.5 w-3.5" />
-          {exporting ? "Exporting CSV…" : "Export Filtered CSV"}
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {onSearchChange && (
+            <div className="relative w-44 sm:w-56">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchFilter ?? ""}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="Filter table rows…"
+                className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+              {searchFilter && (
+                <button
+                  type="button"
+                  onClick={() => onSearchChange("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label="Clear table search"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={exporting || totalRows === 0}
+            onClick={onExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {exporting ? "Exporting CSV…" : "Export Filtered CSV"}
+          </button>
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -63,12 +161,30 @@ export function RecordsTable({
           <table className="w-full min-w-[640px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                <th className="min-w-[80px] px-4 py-2.5">Period</th>
-                <th className="min-w-[72px] px-4 py-2.5">Geo Code</th>
+                <th
+                  onClick={() => handleHeaderClick("periodKey")}
+                  className="min-w-[80px] cursor-pointer select-none px-4 py-2.5 hover:text-slate-900"
+                  title="Sort by Period"
+                >
+                  Period {renderSortIndicator("periodKey")}
+                </th>
+                <th
+                  onClick={() => handleHeaderClick("geoCode")}
+                  className="min-w-[72px] cursor-pointer select-none px-4 py-2.5 hover:text-slate-900"
+                  title="Sort by Geo Code"
+                >
+                  Geo Code {renderSortIndicator("geoCode")}
+                </th>
                 <th className="min-w-[140px] px-4 py-2.5">Region / Country</th>
                 <th className="min-w-[72px] px-4 py-2.5">NUTS</th>
                 <th className="min-w-[72px] px-4 py-2.5">Residence</th>
-                <th className="min-w-[96px] px-4 py-2.5 text-right">Value ({unitMeta.unitSymbol})</th>
+                <th
+                  onClick={() => handleHeaderClick("value")}
+                  className="min-w-[96px] cursor-pointer select-none px-4 py-2.5 text-right hover:text-slate-900"
+                  title="Sort by Value"
+                >
+                  Value ({unitMeta.unitSymbol}) {renderSortIndicator("value")}
+                </th>
                 <th className="min-w-[108px] px-4 py-2.5">Status / Flags</th>
               </tr>
             </thead>
@@ -149,28 +265,69 @@ export function RecordsTable({
       )}
 
       {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
-          <span>
-            Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+          <span className="font-medium text-slate-500">
+            Page <span className="font-bold text-slate-800">{page}</span> of{" "}
+            <span className="font-bold text-slate-800">{totalPages}</span>
           </span>
-          <div className="flex items-center gap-2">
+
+          <nav
+            aria-label="Table pagination"
+            className="flex flex-wrap items-center gap-1 sm:gap-1.5"
+          >
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
-              className="inline-flex touch-manipulation items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium hover:bg-slate-50 disabled:opacity-40"
+              aria-label="Previous page"
+              className="inline-flex touch-manipulation items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
             >
-              <ChevronLeft className="h-4 w-4" /> Prev
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Prev</span>
             </button>
+
+            {paginationItems.map((item, idx) => {
+              if (item === "...") {
+                return (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    className="flex h-8 w-6 items-center justify-center font-mono text-xs text-slate-400 select-none"
+                    aria-hidden="true"
+                  >
+                    …
+                  </span>
+                );
+              }
+
+              const isCurrent = item === page;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => onPageChange(item)}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={`inline-flex h-8 min-w-[2rem] touch-manipulation items-center justify-center rounded-lg border px-2 font-mono text-xs font-semibold transition ${
+                    isCurrent
+                      ? "border-blue-600 bg-blue-600 text-white shadow-2xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  {item}
+                </button>
+              );
+            })}
+
             <button
               type="button"
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
-              className="inline-flex touch-manipulation items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium hover:bg-slate-50 disabled:opacity-40"
+              aria-label="Next page"
+              className="inline-flex touch-manipulation items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
             >
-              Next <ChevronRight className="h-4 w-4" />
+              <span className="hidden sm:inline">Next</span>
+              <ChevronRight className="h-3.5 w-3.5" />
             </button>
-          </div>
+          </nav>
         </div>
       )}
     </section>

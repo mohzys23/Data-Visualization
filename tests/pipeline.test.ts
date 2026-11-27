@@ -243,6 +243,45 @@ describe("Layer 4: Filtering, honest gap handling, suitability gating, and CSV e
     expect(lines[2]).toContain(",2024-02,TOTAL,Total,NR,Number,0,true,,,,");
   });
 
+  it("filters table records to chartLimit when chartLimit is specified", () => {
+    // Multi-place query with chartLimit
+    const qAll = ExplorerQuerySchema.parse({
+      countries: ["IT"],
+      nutsLevel: 2,
+      regions: ["ITF1", "ITF2"],
+      years: [2024],
+      months: ["M01", "M02", "M03"],
+      unit: "NR",
+      cResid: "TOTAL",
+      chartLimit: 1,
+    });
+    const res = executeExplorerQuery(pipe.observations, qAll);
+    // Even though 2 regions are selected, table rows are scoped to top 1 region
+    const tableGeos = new Set(res.table.rows.map((r) => r.geoCode));
+    expect(tableGeos.size).toBe(1);
+    expect(res.table.totalRows).toBe(3); // only 3 records for that 1 region
+  });
+
+  it("filters table records by tableSearch without reducing chart periods", () => {
+    const qSearch = ExplorerQuerySchema.parse({
+      countries: ["IT"],
+      nutsLevel: 2,
+      regions: ["ITF1"],
+      years: [2024],
+      months: ["M01", "M02", "M03"],
+      unit: "NR",
+      cResid: "TOTAL",
+      tableSearch: "2024-02",
+    });
+    const res = executeExplorerQuery(pipe.observations, qSearch);
+    // Line chart still covers all 3 months
+    expect(res.lineChart.periods).toHaveLength(3);
+    // Table is scoped to the searched period
+    expect(res.table.rows).toHaveLength(1);
+    expect(res.table.rows[0]?.periodKey).toBe("2024-02");
+    expect(res.table.totalRows).toBe(1);
+  });
+
   it("detects Eurostat wide TSV headers and builds unpivot mapping", () => {
     const spec = detectEurostatWideTsvHeader([
       "freq,worktime,wstatus,sex,nace_r2,geo\\TIME_PERIOD",

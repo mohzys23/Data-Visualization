@@ -222,6 +222,7 @@ function buildInitialQuery(
     pageSize: 25,
     sortBy: "periodKey",
     sortDir: "asc",
+    chartLimit: 20,
   };
 }
 
@@ -541,6 +542,11 @@ export function RegionalDataExplorer() {
   const updateQuery = (patch: Partial<ExplorerQuery>) => {
     setQuery((prev) => (prev ? { ...prev, ...patch, page: patch.page ?? 1 } : prev));
   };
+
+  const handleViewLimitChange = useCallback((limit: number | "all") => {
+    setChartViewLimit(limit);
+    updateQuery({ chartLimit: limit, page: 1 });
+  }, []);
 
   const handleCountriesChange = (nextCountries: string[]) => {
     if (!overview || !query) return;
@@ -1671,7 +1677,7 @@ export function RegionalDataExplorer() {
                           ? `${result.summary.distinctGeoCount} of ${query.regions.length} places with records`
                           : `${result.summary.distinctGeoCount} place${result.summary.distinctGeoCount === 1 ? "" : "s"}`}
                         {" · "}
-                        {query.years.join(", ")}
+                        {result.query.years.join(", ")}
                         {monthModeLabel !== "Annual Total" ? ` (${monthModeLabel})` : ""}
                       </p>
                     )}
@@ -1874,7 +1880,7 @@ export function RegionalDataExplorer() {
                         })
                       }
                       viewLimit={chartViewLimit}
-                      onViewLimitChange={setChartViewLimit}
+                      onViewLimitChange={handleViewLimitChange}
                     />
                   ) : activeIdiom === "bar" ? (
                     <D3ComparativeBarChart
@@ -1883,7 +1889,7 @@ export function RegionalDataExplorer() {
                       aggregationNote={result.barChart.aggregationNote}
                       selectedGeoCode={focus?.geoCode ?? null}
                       viewLimit={chartViewLimit}
-                      onViewLimitChange={setChartViewLimit}
+                      onViewLimitChange={handleViewLimitChange}
                       onSelectGeo={(code, item) =>
                         setFocus({
                           geoCode: code,
@@ -1913,7 +1919,7 @@ export function RegionalDataExplorer() {
                       aggregationNote={result.breakdownChart.aggregationNote}
                       selectedGeoCode={focus?.geoCode ?? null}
                       viewLimit={chartViewLimit}
-                      onViewLimitChange={setChartViewLimit}
+                      onViewLimitChange={handleViewLimitChange}
                       onSelectGeo={(code, label, val) =>
                         setFocus({
                           geoCode: code,
@@ -1941,6 +1947,15 @@ export function RegionalDataExplorer() {
                       onPageChange={(p) => updateQuery({ page: p })}
                       onExportCsv={() => void handleExportCsv()}
                       onRowSelect={handleTableRowSelect}
+                      sortBy={query?.sortBy}
+                      sortDir={query?.sortDir}
+                      onSortChange={(col, dir) =>
+                        updateQuery({ sortBy: col, sortDir: dir, page: 1 })
+                      }
+                      searchFilter={query?.tableSearch ?? ""}
+                      onSearchChange={(val) =>
+                        updateQuery({ tableSearch: val || undefined, page: 1 })
+                      }
                     />
                   )}
                 </div>
@@ -1978,15 +1993,40 @@ export function RegionalDataExplorer() {
                         </span>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setFocus(null)}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-blue-100 hover:text-slate-900"
-                      aria-label="Clear selection"
-                    >
-                      <span>Clear</span>
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {focus.periodKey && query?.tableSearch !== focus.periodKey && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQuery({ tableSearch: focus.periodKey ?? undefined, page: 1 })
+                          }
+                          className="rounded-md bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs hover:bg-blue-700 transition"
+                        >
+                          Show {focus.periodKey} in table
+                        </button>
+                      )}
+                      {query?.tableSearch && (
+                        <button
+                          type="button"
+                          onClick={() => updateQuery({ tableSearch: undefined, page: 1 })}
+                          className="rounded-md bg-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-300 transition"
+                        >
+                          Clear filter ({query.tableSearch})
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFocus(null);
+                          if (query?.tableSearch) updateQuery({ tableSearch: undefined, page: 1 });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-blue-100 hover:text-slate-900"
+                        aria-label="Clear selection"
+                      >
+                        <span>Clear</span>
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 )}
               </section>
@@ -2005,6 +2045,15 @@ export function RegionalDataExplorer() {
                   onPageChange={(p) => updateQuery({ page: p })}
                   onExportCsv={() => void handleExportCsv()}
                   onRowSelect={handleTableRowSelect}
+                  sortBy={query?.sortBy}
+                  sortDir={query?.sortDir}
+                  onSortChange={(col, dir) =>
+                    updateQuery({ sortBy: col, sortDir: dir, page: 1 })
+                  }
+                  searchFilter={query?.tableSearch ?? ""}
+                  onSearchChange={(val) =>
+                    updateQuery({ tableSearch: val || undefined, page: 1 })
+                  }
                 />
               )}
             </div>

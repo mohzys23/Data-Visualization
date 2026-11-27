@@ -48,6 +48,8 @@ export const ExplorerQuerySchema = z.object({
   pageSize: z.number().int().min(1).max(200).default(25),
   sortBy: z.enum(["periodKey", "geoCode", "value", "countryCode"]).default("periodKey"),
   sortDir: z.enum(["asc", "desc"]).default("asc"),
+  chartLimit: z.union([z.number().int().min(1), z.literal("all")]).optional(),
+  tableSearch: z.string().optional(),
 });
 
 export function filterObservations(
@@ -669,19 +671,39 @@ export function executeExplorerQuery(
         return (av - bv) * sortDirMul;
       }
       case "periodKey":
-      default:
-        return (
-          (a.periodKey.localeCompare(b.periodKey) || a.geoCode.localeCompare(b.geoCode)) *
-          sortDirMul
-        );
+      default: {
+        const periodCmp = a.periodKey.localeCompare(b.periodKey);
+        if (periodCmp !== 0) return periodCmp * sortDirMul;
+        // Within the same period, rank destinations by volume descending so table matches chart ranking
+        const av = a.value ?? -Infinity;
+        const bv = b.value ?? -Infinity;
+        if (bv !== av) return bv - av;
+        return a.geoCode.localeCompare(b.geoCode);
+      }
     }
   });
 
   const pageSize = rawQuery.pageSize ?? 25;
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  // If chartLimit is specified and not "all", filter table rows to only the top N places by volume
+  let tableFiltered = sorted;
+  if (rawQuery.chartLimit && rawQuery.chartLimit !== "all") {
+    const limitNum = typeof rawQuery.chartLimit === "number" ? rawQuery.chartLimit : 20;
+    const topGeoCodes = new Set(barChart.items.slice(0, limitNum).map((it) => it.geoCode));
+    tableFiltered = sorted.filter((r) => topGeoCodes.has(r.geoCode));
+  }
+  // Optional in-table search or period filter (e.g. "2021-06" or "Canarias") without collapsing charts
+  if (rawQuery.tableSearch && rawQuery.tableSearch.trim()) {
+    const s = rawQuery.tableSearch.toLowerCase().trim();
+    tableFiltered = tableFiltered.filter((r) => {
+      const hay =
+        `${r.geoCode} ${r.geoLabel} ${r.countryName ?? ""} ${r.periodKey} ${r.monthLabel}`.toLowerCase();
+      return hay.includes(s);
+    });
+  }
+  const totalPages = Math.max(1, Math.ceil(tableFiltered.length / pageSize));
   const page = Math.min(Math.max(1, rawQuery.page ?? 1), totalPages);
   const start = (page - 1) * pageSize;
-  const pageRows = sorted.slice(start, start + pageSize);
+  const pageRows = tableFiltered.slice(start, start + pageSize);
 
   return {
     query: { ...rawQuery, page, pageSize },
@@ -695,7 +717,7 @@ export function executeExplorerQuery(
     breakdownChart,
     table: {
       rows: pageRows,
-      totalRows: sorted.length,
+      totalRows: tableFiltered.length,
       page,
       pageSize,
       totalPages,

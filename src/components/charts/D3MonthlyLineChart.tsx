@@ -407,7 +407,16 @@ export function D3MonthlyLineChart({
               point: pt,
             };
           })
-          .filter((e): e is NonNullable<typeof e> => e !== null);
+          .filter((e): e is NonNullable<typeof e> => e !== null)
+          // Sort entries descending by the hovered month value so tooltip matches visual line height top-to-bottom
+          .sort((a, b) => {
+            const aVal = a.point.value;
+            const bVal = b.point.value;
+            if (aVal === null && bVal === null) return 0;
+            if (aVal === null) return 1;
+            if (bVal === null) return -1;
+            return bVal - aVal;
+          });
 
         setTooltip({
           periodKey: period.periodKey,
