@@ -239,8 +239,8 @@ describe("Layer 4: Filtering, honest gap handling, suitability gating, and CSV e
     const csvOut = exportObservationsToCsv(res.table.rows);
     const lines = csvOut.trim().split(/\r?\n/);
     expect(lines).toHaveLength(4);
-    expect(lines[3]).toContain(",2024-03,TOTAL,Total,NR,Number,,false,,,C,confidential");
-    expect(lines[2]).toContain(",2024-02,TOTAL,Total,NR,Number,0,true,,,,");
+    expect(lines[3]).toContain(",2024-03,TOTAL,Total (DOM + FOR),NR,Number,,false,,,C,confidential");
+    expect(lines[2]).toContain(",2024-02,TOTAL,Total (DOM + FOR),NR,Number,0,true,,,,");
   });
 
   it("filters table records to chartLimit when chartLimit is specified", () => {

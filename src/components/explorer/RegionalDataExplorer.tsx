@@ -1202,7 +1202,7 @@ export function RegionalDataExplorer() {
                     value={query.cResid}
                     options={residenceOptions.map((o) => ({
                       value: o.code,
-                      label: o.label,
+                      label: o.code === "TOTAL" ? "Total (DOM + FOR)" : o.label,
                       description:
                         o.nonNullCount !== undefined
                           ? `${o.nonNullCount.toLocaleString()} numeric values`
@@ -1508,12 +1508,12 @@ export function RegionalDataExplorer() {
                         options={[
                           ...residenceOptions.map((o) => ({
                             value: o.code,
-                            label: o.label,
+                            label: o.code === "TOTAL" ? "Total (DOM + FOR)" : o.label,
                             badge: o.code,
                           })),
                           {
                             value: "ALL_PARTS",
-                            label: "Domestic + Foreign",
+                            label: "Both (Domestic + Foreign)",
                             badge: "DOM+FOR",
                           },
                         ]}

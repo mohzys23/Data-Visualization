@@ -110,9 +110,9 @@ export const EUROSTAT_CONF_STATUS_LABELS: Record<string, string> = {
 };
 
 export const EUROSTAT_RESIDENCE_LABELS: Record<string, string> = {
-  TOTAL: "Total",
-  DOM: "Domestic country",
-  FOR: "Foreign country",
+  TOTAL: "Total (DOM + FOR)",
+  DOM: "Domestic",
+  FOR: "Foreign",
 };
 
 /** Default reusable column mapping for Eurostat SDMX-CSV 2.0 tourism files. */

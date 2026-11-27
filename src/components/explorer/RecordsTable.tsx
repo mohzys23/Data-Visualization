@@ -223,8 +223,24 @@ export function RecordsTable({
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-slate-700">
-                      {obs.categoryLabels.c_resid ?? obs.categories.c_resid ?? "—"}
+                    <td className="px-3 py-2">
+                      {obs.categories.c_resid === "DOM" ? (
+                        <span className="inline-flex items-center rounded-sm bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                          Domestic
+                        </span>
+                      ) : obs.categories.c_resid === "FOR" ? (
+                        <span className="inline-flex items-center rounded-sm bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                          Foreign
+                        </span>
+                      ) : obs.categories.c_resid === "TOTAL" ? (
+                        <span className="inline-flex items-center rounded-sm bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                          Total (DOM + FOR)
+                        </span>
+                      ) : (
+                        <span className="text-slate-700">
+                          {obs.categoryLabels.c_resid ?? obs.categories.c_resid ?? "—"}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-2 text-right font-mono font-medium tabular-nums">
                       {obs.value === null ? (
