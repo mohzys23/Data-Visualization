@@ -11,8 +11,9 @@
 > **University Course Project Notice**
 > This project was created for an academic course at the **University of Perugia (*Università degli Studi di Perugia*)**:
 >
-> - **Course:** `Models and Algorithms for Data Visualization` (`26_436161`, Academic Year `2026/27`)
-> - **Degree Programme:** *Corso di Laurea Magistrale in Data Science e Data Engineering* (`[M0619]` Ingegneria Informatica e Robotica) — cross-listed with `[M0622]` Engineering Management (*Data Visualization in Business Intelligence*)
+> - **Course:** `Data Visualization in Business Intelligence` (Academic Year `2026/27`)
+> - **Degree Programme:** *Engineering Management* (Second cycle degree course — `M0622` - Perugia)
+> - **Curriculum:** *Percorso Comune*
 > - **Instructors:** Prof. Giuseppe Liotta, Prof. Alessandra Tappini
 > - **Author:** Moses Chukwuemeka Ubah
 > - **Repository:** `https://github.com/mohzys23/Data-Visualization`
